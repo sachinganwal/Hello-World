@@ -89,6 +89,43 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
 Open `http://localhost:8000`.
 
+## Deploying to Railway
+
+This repo includes `railway.json` (start command + health check) and
+`.python-version` so Railway's Nixpacks builder picks it up automatically.
+Because the app lives in the `gex-dashboard/` subdirectory of this repo,
+not the repo root, you need to point Railway at that subdirectory:
+
+1. On [railway.app](https://railway.app), **New Project > Deploy from GitHub
+   repo**, pick this repo, and authorize Railway if prompted.
+2. Once the service is created, open its **Settings** tab and set
+   **Root Directory** to `gex-dashboard`. Redeploy if it already tried to
+   build from the repo root.
+3. Still in Settings, under **Networking**, click **Generate Domain** to get
+   a public `https://<something>.up.railway.app` URL.
+4. Go to the **Variables** tab and add (values from your Dhan account and
+   the steps above):
+   - `USE_MOCK_DATA=false`
+   - `DHAN_CLIENT_ID=...`
+   - `DHAN_USE_TOTP_AUTH=true`
+   - `DHAN_PIN=...`
+   - `DHAN_TOTP_SECRET=...`
+   - `NIFTY_LOT_SIZE=75` (confirm current NSE lot size)
+   - (or, instead of the TOTP vars, just `DHAN_ACCESS_TOKEN=...` if you'd
+     rather paste a manual token and accept re-pasting it every 24h)
+5. Railway redeploys automatically on every push to this branch once
+   connected. Open the generated URL on your phone — bookmark it to your
+   home screen for an app-like feel.
+
+Notes:
+- Railway's filesystem is ephemeral across deploys, so `gex_history.db`
+  (the SQLite audit log) resets on redeploy. The dashboard itself is
+  unaffected since it's served from in-memory state, not from SQLite. If
+  you want the history log to survive redeploys, attach a Railway Volume
+  mounted at a directory and point `DB_PATH` at it.
+- Never paste your `DHAN_PIN` / `DHAN_TOTP_SECRET` / access token into a
+  GitHub-committed file -- only into Railway's Variables tab.
+
 ## Notes / limitations
 
 - Only the nearest expiry is polled by default (`EXPIRIES_TO_TRACK=1`
