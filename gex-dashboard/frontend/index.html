@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NIFTY 50 Gamma Exposure Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1>NIFTY 50 &middot; Live Gamma Exposure</h1>
+      <div class="meta"><span id="conn-dot"></span><span id="conn-text">connecting…</span> &middot; expiry <span id="expiry">–</span> &middot; updated <span id="updated">–</span></div>
+    </header>
+
+    <div class="warn-banner" id="mock-banner">
+      Running on <strong>synthetic/mock data</strong> (USE_MOCK_DATA=true) &mdash; not live NIFTY prices. Set your Dhan credentials in <code>.env</code> and disable mock mode to go live.
+    </div>
+
+    <div class="signal-banner">
+      <span class="badge unclear" id="signal-badge">–</span>
+      <div>
+        <p class="label" id="signal-label">Waiting for data…</p>
+        <p class="explanation" id="signal-explanation">The dashboard needs a few poll ticks to compute the gamma flow signal.</p>
+      </div>
+      <div class="side" id="signal-side"></div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><div class="k">Spot</div><div class="v" id="tile-spot">–</div></div>
+      <div class="tile"><div class="k">Net GEX</div><div class="v" id="tile-netgex">–</div></div>
+      <div class="tile"><div class="k">Gamma flip</div><div class="v" id="tile-flip">–</div></div>
+      <div class="tile"><div class="k">Regime</div><div class="v" id="tile-regime">–</div></div>
+      <div class="tile"><div class="k">ATM strike</div><div class="v" id="tile-atm">–</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Gamma exposure by strike
+        <span class="legend">
+          <span><i style="background:var(--series-call)"></i>Call GEX</span>
+          <span><i style="background:var(--series-put)"></i>Put GEX</span>
+        </span>
+      </h2>
+      <div class="chart-wrap">
+        <svg class="chart" id="chart-strikes" viewBox="0 0 1100 320"></svg>
+        <div class="tooltip" id="tooltip-strikes"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Net GEX &middot; flow over time</h2>
+      <div class="chart-wrap">
+        <svg class="chart" id="chart-netgex" viewBox="0 0 1100 200"></svg>
+        <div class="tooltip" id="tooltip-netgex"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Spot vs gamma flip</h2>
+      <div class="chart-wrap">
+        <svg class="chart" id="chart-spot" viewBox="0 0 1100 200"></svg>
+        <div class="tooltip" id="tooltip-spot"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Strike table</h2>
+      <div class="table-scroll">
+        <table class="gex-table" id="strike-table">
+          <thead>
+            <tr>
+              <th>Strike</th>
+              <th>Call OI</th>
+              <th>Call γ</th>
+              <th>Call GEX</th>
+              <th>Put GEX</th>
+              <th>Put γ</th>
+              <th>Put OI</th>
+              <th>Net GEX</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      Net GEX &gt; 0 ("positive gamma") means dealers are estimated to hedge by buying dips and selling
+      rallies, which tends to dampen realized volatility (range/pin). Net GEX &lt; 0 ("negative gamma")
+      means dealer hedging is estimated to amplify moves in either direction. The signal above tracks the
+      <em>rate of change</em> of net GEX and spot (the flow) to flag when that amplification is building and,
+      using near-the-money call/put GEX skew, which side (rally vs. crash) it currently favors. This is a
+      heuristic derived from open interest and Black-Scholes greeks &mdash; it is not investment advice and
+      is not a guarantee of dealer positioning or future price action.
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
