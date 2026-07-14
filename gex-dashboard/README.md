@@ -62,6 +62,25 @@ Edit `.env`:
   Dhan account, Trading APIs section), set `USE_MOCK_DATA=false`, and check
   `NIFTY_LOT_SIZE` matches the current NSE-mandated lot size.
 
+### Running unattended (auto-refreshing token)
+
+A manually generated Dhan token expires every 24h, which defeats the point
+of a "live" dashboard unless someone re-pastes it daily. Set
+`DHAN_USE_TOTP_AUTH=true` plus `DHAN_PIN` and `DHAN_TOTP_SECRET` instead
+(`DHAN_ACCESS_TOKEN` is then ignored) -- `backend/dhan_auth.py` mints a
+fresh token via Dhan's TOTP auth endpoint and proactively renews it a few
+hours before expiry, so the server can run for days without anyone
+touching it.
+
+One-time setup on web.dhan.co: Profile > DhanHQ Trading APIs > Setup TOTP >
+confirm via OTP > scan the QR code in an authenticator app and also copy
+the underlying base32 secret into `DHAN_TOTP_SECRET`.
+
+`DHAN_PIN` + `DHAN_TOTP_SECRET` together are equivalent to your trading
+password. Treat `.env` like a credential vault (it's gitignored; also run
+`chmod 600 .env`), and use your host's real secrets manager instead of a
+plain `.env` file if you deploy this to a cloud service.
+
 Run it:
 
 ```bash

@@ -7,6 +7,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from . import config, mock_data, storage
+from .dhan_auth import DhanAuthError, TokenManager
 from .dhan_client import DhanAPIError, DhanClient
 from .gex_engine import FlowSignal, FlowTracker, Snapshot, parse_snapshot
 
@@ -69,7 +70,10 @@ async def run_forever() -> None:
 
     client: DhanClient | None = None
     if not config.USE_MOCK_DATA:
-        client = DhanClient()
+        token_manager = None
+        if config.DHAN_USE_TOTP_AUTH:
+            token_manager = TokenManager(config.DHAN_CLIENT_ID, config.DHAN_PIN, config.DHAN_TOTP_SECRET)
+        client = DhanClient(token_manager=token_manager)
 
     expiry: str | None = None
     expiry_refreshed_at = 0.0
@@ -80,9 +84,9 @@ async def run_forever() -> None:
                 expiry = await asyncio.get_running_loop().run_in_executor(None, _resolve_expiry, client)
                 expiry_refreshed_at = time.time()
             await _poll_once(client, expiry)
-        except DhanAPIError as e:
+        except (DhanAPIError, DhanAuthError) as e:
             state.last_error = str(e)
-            log.warning("Dhan API error: %s", e)
+            log.warning("Dhan error: %s", e)
         except Exception as e:  # keep the poller alive no matter what
             state.last_error = f"{type(e).__name__}: {e}"
             log.exception("Unexpected error in poll loop")
